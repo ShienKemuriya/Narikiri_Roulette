@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>なりきりルーレット</title>
+    <style>
+        :root {
+            --primary-color: #ff4757;
+            --bg-color: #f1f2f6;
+            --card-bg: #ffffff;
+            --text-color: #2f3542;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 600px;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            color: #747d8c;
+        }
+
+        /* スロット部分のレイアウト */
+        .slot-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .slot-box {
+            height: 60px;
+            overflow: hidden;
+            border-bottom: 4px solid var(--primary-color);
+            min-width: 150px;
+            position: relative;
+            background: #f8f9fa;
+        }
+
+        .slot-content {
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.1s ease-out;
+        }
+
+        .slot-item {
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            white-space: nowrap;
+            padding: 0 10px;
+        }
+
+        .particle {
+            color: var(--text-color);
+            font-size: 1.5rem;
+        }
+
+        /* ボタン */
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
+        }
+
+        button:hover {
+            background-color: #ff6b81;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 設定エリア */
+        .settings {
+            margin-top: 2rem;
+            text-align: left;
+            border-top: 1px solid #eee;
+            padding-top: 1rem;
+        }
+
+        summary {
+            cursor: pointer;
+            color: #57606f;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            margin-top: 5px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            box-sizing: border-box;
+            font-size: 0.9rem;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✨ なりきりルーレット ✨</h1>
+
+    <div class="slot-wrapper">
+        <div class="slot-box" id="slot1">
+            <div class="slot-content" id="content1">
+                <div class="slot-item">？</div>
+            </div>
+        </div>
+        
+        <span class="particle">が</span>
+        
+        <div class="slot-box" id="slot2">
+            <div class="slot-content" id="content2">
+                <div class="slot-item">？</div>
+            </div>
+        </div>
+        
+        <span class="particle">になる</span>
+    </div>
+
+    <button id="spinBtn" onclick="startSpin()">スロットを回す！</button>
+
+    <div class="settings">
+        <details>
+            <summary>リストを編集する</summary>
+            <label>対象者 [1] (改行区切り):</label>
+            <textarea id="list1">枠主&#13;リスナー&#13;全員</textarea>
+            
+            <label style="display:block; margin-top:10px;">なりきり先 [2] (改行区切り):</label>
+            <textarea id="list2">メンヘラ&#13;たけのこの里派&#13;きのこの山派&#13;陽キャ&#13;陰キャ&#13;赤ちゃん&#13;語尾が「にゃん」</textarea>
+        </details>
+    </div>
+</div>
+
+<script>
+    let isSpinning = false;
+
+    function startSpin() {
+        if (isSpinning) return;
+        
+        const btn = document.getElementById('spinBtn');
+        const list1 = document.getElementById('list1').value.split('\n').filter(v => v.trim() !== "");
+        const list2 = document.getElementById('list2').value.split('\n').filter(v => v.trim() !== "");
+
+        if (list1.length === 0 || list2.length === 0) {
+            alert("リストを入力してください");
+            return;
+        }
+
+        isSpinning = true;
+        btn.disabled = true;
+
+        // スロットの回転開始
+        runSlot("content1", list1, 2000); // 2秒
+        runSlot("content2", list2, 2500); // 2.5秒で停止
+
+        // 全て止まる頃にボタンを復帰
+        setTimeout(() => {
+            isSpinning = false;
+            btn.disabled = false;
+        }, 2600);
+    }
+
+    function runSlot(elementId, items, duration) {
+            const container = document.getElementById(elementId);
+            
+            let html = "";
+            // 最初に「最後に止まるアイテム」を配置（上から下へ流れるため、ここがゴール）
+            const finalItem = items[Math.floor(Math.random() * items.length)];
+            html += `<div class="slot-item">${finalItem}</div>`;
+            
+            // 演出用のダミーアイテムを後ろに追加
+            for(let i=0; i<20; i++) {
+                const randomItem = items[Math.floor(Math.random() * items.length)];
+                html += `<div class="slot-item">${randomItem}</div>`;
+            }
+            
+            container.innerHTML = html;
+            
+            // 描画の準備：まず一番下まで移動させておく
+            const offset = (container.children.length - 1) * 60;
+            container.style.transition = "none";
+            container.style.transform = `translateY(-${offset}px)`;
+
+            // 0.05秒後に、一番上（0px）に向かってアニメーション開始
+            setTimeout(() => {
+                container.style.transition = `transform ${duration}ms cubic-bezier(0.1, 0, 0.1, 1)`;
+                container.style.transform = "translateY(0)";
+            }, 50);
+        }
+</script>
+
+</body>
+</html>
